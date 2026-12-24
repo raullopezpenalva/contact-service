@@ -117,8 +117,10 @@ class AdminJwtIT extends JwtTestSupport {
             .andExpect(status().isCreated()).andReturn();
         String id=json.readTree(created.getResponse().getContentAsString()).get("id").asText();
         mvc.perform(request(ADMIN+"/"+id,noRole)).andExpect(status().isForbidden());
-        mvc.perform(patch(ADMIN+"/"+id+"/status").header("Authorization","Bearer "+noRole).contentType(MediaType.APPLICATION_JSON)
-            .content("{\"status\":\"SPAM\"}")).andExpect(status().isForbidden());
+        for (String route : List.of("management", "status")) {
+            mvc.perform(patch(ADMIN+"/"+id+"/"+route).header("Authorization","Bearer "+noRole).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"revision\":0,\"status\":\"SPAM\"}")).andExpect(status().isForbidden());
+        }
         mvc.perform(get(ADMIN+"/"+id).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic("test","test")))
             .andExpect(status().isUnauthorized());
         mvc.perform(patch(ADMIN+"/"+id+"/status").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic("test","test"))

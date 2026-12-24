@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import com.raullopezpenalva.contact_service.modules.contact.application.exception.MessageConflictException;
 import com.raullopezpenalva.contact_service.modules.contact.application.exception.ResourceNotFoundException;
 import com.raullopezpenalva.contact_service.modules.platform.websecurity.infrastructure.http.RequestMetadata;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,7 +22,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-    private static final Set<String> FIELDS = Set.of("email", "subject", "content", "status", "adminNote");
+    private static final Set<String> FIELDS = Set.of("email", "subject", "content", "revision", "status", "adminNote");
     private static final Set<String> PARAMETERS = Set.of("id", "status", "page", "size");
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -47,6 +48,11 @@ public class GlobalExceptionHandler {
         String name = PARAMETERS.contains(ex.getName()) ? ex.getName() : "requestParameter";
         return error(ex, request, HttpStatus.BAD_REQUEST, "Invalid request parameter",
             List.of(new FieldErrorItem(name, "Invalid parameter value")));
+    }
+
+    @ExceptionHandler(MessageConflictException.class)
+    public ResponseEntity<ApiError> handleMessageConflict(MessageConflictException ex, HttpServletRequest request) {
+        return error(ex, request, HttpStatus.CONFLICT, "Message cannot be updated in its current state", List.of());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

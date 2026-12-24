@@ -26,6 +26,10 @@ public class ContactMessage {
     @Nonnull
     private UUID id;
 
+    @Version
+    @Column(nullable = false)
+    private long revision;
+
     @NotBlank
     @Email
     @Column(nullable = false, unique = false)
@@ -79,6 +83,10 @@ public class ContactMessage {
 
     public UUID getId() {
         return id;
+    }
+
+    public long getRevision() {
+        return revision;
     }
 
     public String getEmail() {

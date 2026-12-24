@@ -22,6 +22,7 @@ public class ContactMessageAdminMapper {
     public static ExtendedContactMessageAdminResponse toExtendedAdminResponse(ContactMessage entity) {
         ExtendedContactMessageAdminResponse response = new ExtendedContactMessageAdminResponse();
         response.setId(entity.getId());
+        response.setRevision(entity.getRevision());
         response.setCreatedAt(entity.getCreatedAt());
         response.setUpdatedAt(entity.getUpdatedAt());
         response.setEmail(entity.getEmail());
@@ -37,6 +38,7 @@ public class ContactMessageAdminMapper {
     public static UpdateContactMessageStatusResponse toUpdateStatusResponse(ContactMessage entity) {
         UpdateContactMessageStatusResponse response = new UpdateContactMessageStatusResponse();
         response.setId(entity.getId());
+        response.setRevision(entity.getRevision());
         response.setStatus(entity.getStatus());
         response.setUpdatedAt(entity.getUpdatedAt());
         return response;

@@ -47,7 +47,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.GET, "/api/v1/admin/contact/messages", "/api/v1/admin/contact/messages/{id}").hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.PATCH, "/api/v1/admin/contact/messages/{id}/status").hasRole("ADMIN");
+                    .requestMatchers(HttpMethod.PATCH, "/api/v1/admin/contact/messages/{id}/management",
+                        "/api/v1/admin/contact/messages/{id}/status").hasRole("ADMIN");
                 if (localDocsEnabled && environment.acceptsProfiles(Profiles.of("local", "test")))
                     auth.requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll();
                 auth.anyRequest().denyAll();

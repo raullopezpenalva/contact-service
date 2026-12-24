@@ -161,8 +161,10 @@ sessions/version; no password input is needed. Neither command accepts raw JWTs.
    baseline-on-migrate/clean/repair or edit applied migrations to bypass drift.
 6. Run the candidate operator to migrate and provision first/backup admins using
    private password files/console. V3 binds newly issued sessions to kid/jti and
-   marks any pre-issuance unbound session rows revoked. Confirm migration history
-   reaches 3, legacy rows are preserved, no default user exists and recovery works.
+   marks any pre-issuance unbound session rows revoked. For the [versioned message
+   management candidate](05-Flows.md#flow-4--admin-manage-a-message), V4 also adds
+   contact revisions. Confirm migration history reaches the candidate's approved
+   target, legacy rows are preserved, no default user exists and recovery works.
 7. Set the four JWT variables/mounts, remove SPRING_SECURITY_USER_* and start only
    the candidate. From the authorized VPN: minimal health; login/me; admin
    list/detail/status with a synthetic record; logout→401; password reset/disable

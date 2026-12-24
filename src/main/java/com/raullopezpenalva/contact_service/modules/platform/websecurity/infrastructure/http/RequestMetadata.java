@@ -35,6 +35,8 @@ public final class RequestMetadata {
                 || java.util.Set.of("/api/v1/auth/login","/api/v1/auth/me","/api/v1/auth/logout","/api/v1/auth/change-password").contains(path)) return path;
         if (path.matches("/api/v1/admin/contact/messages/[^/]+/status"))
             return "/api/v1/admin/contact/messages/{id}/status";
+        if (path.matches("/api/v1/admin/contact/messages/[^/]+/management"))
+            return "/api/v1/admin/contact/messages/{id}/management";
         if (path.matches("/api/v1/admin/contact/messages/[^/]+"))
             return "/api/v1/admin/contact/messages/{id}";
         return "/";

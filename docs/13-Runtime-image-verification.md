@@ -133,7 +133,8 @@ The smoke creates temporary RSA3072 keys and protected operator input in a priva
 Docker volume. A narrow operator process migrates/provisions before startup;
 no legacy user variables are provided. The Python helper uses only stdlib HTTP,
 keeps tokens in memory/a private temporary file, and prints fixed phase results.
-It checks login/me/admin list/detail/status/logout, restarts the app to confirm
+It checks login/me/admin list/detail, management and the legacy status alias
+(revision increment, stale 409 and note preservation). It logs out and restarts the app to confirm
 persisted revocation and active sessions, then changes the password and proves
 all older tokens and the former password fail. Cleanup removes the helper/key
 volume as well as the original containers/network. No token enters argv or logs.

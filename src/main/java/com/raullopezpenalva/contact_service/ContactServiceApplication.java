@@ -19,6 +19,14 @@ public class ContactServiceApplication {
 			if (result != 0) System.exit(result);
 			return;
 		}
+		// A misplaced operator flag must never start the web application and its startup migrations.
+		for (String arg : args) {
+			if (arg.startsWith("--admin-operator") || arg.equals("migrate-only") || arg.equals("--confirm-offline")) {
+				System.err.println("Invalid operator invocation");
+				System.exit(2);
+				return;
+			}
+		}
 		SpringApplication.run(ContactServiceApplication.class, args);
 	}
 

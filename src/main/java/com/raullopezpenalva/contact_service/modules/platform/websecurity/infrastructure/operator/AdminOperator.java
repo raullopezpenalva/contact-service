@@ -20,6 +20,8 @@ public final class AdminOperator {
     public record Command(String operation,String login,Path passwordFile) {}
 
     public static Command parse(String[] args) {
+        if (Arrays.equals(args, new String[]{"migrate-only","--target","4","--confirm-offline"}))
+            return new Command("migrate-only",null,null);
         if(args.length==2 && args[0].equals("baseline-legacy") && args[1].equals("--confirm-offline"))
             return new Command("baseline-legacy",null,null);
         if(args.length==3 && args[0].equals("revoke-key") && args[1].equals("--kid") && args[2].matches("[A-Za-z0-9_-]{1,64}"))
@@ -81,6 +83,17 @@ public final class AdminOperator {
         char[] password=null;
         try {
             Command command=parse(args);
+            if (command.operation().equals("migrate-only")) {
+                var environment = System.getenv();
+                if (environment.keySet().stream().anyMatch(k -> k.startsWith("SPRING_FLYWAY_") || k.startsWith("FLYWAY_")))
+                    throw new IllegalArgumentException("Unexpected Flyway override");
+                // Flyway's regular diagnostics can include the JDBC location and history entries.
+                var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger("org.flywaydb");
+                logger.setLevel(ch.qos.logback.classic.Level.OFF);
+                boolean changed = ContactSchemaUpgrade.migrate(dataSource(environment));
+                System.out.println(changed ? "Contact schema migrated from V3 to V4" : "Contact schema already at V4");
+                return 0;
+            }
             DataSource source=dataSource(System.getenv());
             if(command.operation().equals("baseline-legacy")) {
                 LegacySchemaBaseline.baseline(source);

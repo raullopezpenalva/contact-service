@@ -50,9 +50,17 @@ try:
         call('GET', '/api/v1/auth/me', 200, token=first)
         page = call('GET', '/api/v1/admin/contact/messages', 200, token=first)
         message_id = page['content'][0]['id']
-        call('GET', '/api/v1/admin/contact/messages/' + message_id, 200, token=first)
-        call('PATCH', '/api/v1/admin/contact/messages/' + message_id + '/status', 200,
-             {'status': 'READ', 'adminNote': 'Isolated JWT smoke verification'}, first)
+        path = '/api/v1/admin/contact/messages/' + message_id
+        detail = call('GET', path, 200, token=first)
+        updated = call('PATCH', path + '/management', 200,
+                       {'revision': detail['revision'], 'status': 'READ', 'adminNote': 'Isolated JWT smoke verification'}, first)
+        if updated['revision'] != detail['revision'] + 1:
+            raise RuntimeError('Unexpected management revision')
+        call('PATCH', path + '/status', 409, {'revision': detail['revision'], 'status': 'SPAM'}, second)
+        call('PATCH', path + '/status', 200, {'revision': updated['revision'], 'status': 'ARCHIVED'}, second)
+        check = call('GET', path, 200, token=first)
+        if check.get('adminNote') != 'Isolated JWT smoke verification' or check['revision'] != updated['revision'] + 1:
+            raise RuntimeError('Legacy status update failed to preserve the note or revision')
         call('POST', '/api/v1/auth/logout', 204, token=first)
         call('GET', '/api/v1/admin/contact/messages', 401, token=first)
         os.umask(0o077)

@@ -1,0 +1,93 @@
+column|admin_account_roles|account_id|uuid|t||||
+column|admin_account_roles|role|character varying(32)|t||||default
+column|admin_accounts|authentication_version|bigint|t||||
+column|admin_accounts|created_at|timestamp(6) with time zone|t||||
+column|admin_accounts|enabled|boolean|t||||
+column|admin_accounts|id|uuid|t||||
+column|admin_accounts|login|character varying(64)|t||||default
+column|admin_accounts|password_hash|character varying(255)|t||||default
+column|admin_accounts|row_version|bigint|t||||
+column|admin_accounts|updated_at|timestamp(6) with time zone|t||||
+column|admin_management_lock|id|integer|t||||
+column|admin_sessions|account_id|uuid|t||||
+column|admin_sessions|authentication_version|bigint|t||||
+column|admin_sessions|created_at|timestamp(6) with time zone|t||||
+column|admin_sessions|expires_at|timestamp(6) with time zone|t||||
+column|admin_sessions|id|uuid|t||||
+column|admin_sessions|revoked_at|timestamp(6) with time zone|f||||
+column|admin_sessions|signing_key_id|character varying(64)|f||||default
+column|admin_sessions|token_id|uuid|f||||
+column|contact_messages|admin_note|text|f||||default
+column|contact_messages|content_hash|character varying(255)|f||||default
+column|contact_messages|content|text|t||||default
+column|contact_messages|created_at|timestamp(6) without time zone|t||||
+column|contact_messages|email|character varying(254)|t||||default
+column|contact_messages|id|uuid|t||||
+column|contact_messages|last_notified_at|timestamp(6) without time zone|f||||
+column|contact_messages|notification_attempts|integer|t||||
+column|contact_messages|sourceip|character varying(255)|f||||default
+column|contact_messages|status|character varying(255)|t||||default
+column|contact_messages|subject|character varying(120)|t||||default
+column|contact_messages|updated_at|timestamp(6) without time zone|t||||
+column|contact_messages|user_agent|text|f||||default
+column|flyway_schema_history|checksum|integer|f||||
+column|flyway_schema_history|description|character varying(200)|t||||default
+column|flyway_schema_history|execution_time|integer|t||||
+column|flyway_schema_history|installed_by|character varying(100)|t||||default
+column|flyway_schema_history|installed_on|timestamp without time zone|t|now()|||
+column|flyway_schema_history|installed_rank|integer|t||||
+column|flyway_schema_history|script|character varying(1000)|t||||default
+column|flyway_schema_history|success|boolean|t||||
+column|flyway_schema_history|type|character varying(20)|t||||default
+column|flyway_schema_history|version|character varying(50)|f||||default
+column|notification_deliveries|attempts|integer|t||||
+column|notification_deliveries|channel|character varying(255)|t||||default
+column|notification_deliveries|created_at|timestamp(6) with time zone|t||||
+column|notification_deliveries|event_id|uuid|t||||
+column|notification_deliveries|event_type|character varying(255)|t||||default
+column|notification_deliveries|id|uuid|t||||
+column|notification_deliveries|last_error|character varying(255)|f||||default
+column|notification_deliveries|payload_snapshot|text|t||||default
+column|notification_deliveries|status|character varying(255)|t||||default
+column|notification_deliveries|updated_at|timestamp(6) with time zone|t||||
+constraint|admin_account_roles|admin_account_roles_account_id_fkey|FOREIGN KEY (account_id) REFERENCES admin_accounts(id)
+constraint|admin_account_roles|admin_account_roles_pkey|PRIMARY KEY (account_id, role)
+constraint|admin_account_roles|admin_account_roles_role_check|CHECK (((role)::text = 'ADMIN'::text))
+constraint|admin_accounts|admin_accounts_login_key|UNIQUE (login)
+constraint|admin_accounts|admin_accounts_pkey|PRIMARY KEY (id)
+constraint|admin_accounts|admin_auth_version_nonnegative|CHECK ((authentication_version >= 0))
+constraint|admin_accounts|admin_hash_encoded|CHECK (((password_hash)::text ~~ '$argon2id$%'::text))
+constraint|admin_accounts|admin_login_canonical|CHECK (((login)::text ~ '^[a-z0-9][a-z0-9._-]{2,63}$'::text))
+constraint|admin_management_lock|admin_management_lock_id_check|CHECK ((id = 1))
+constraint|admin_management_lock|admin_management_lock_pkey|PRIMARY KEY (id)
+constraint|admin_sessions|admin_session_expiry|CHECK ((expires_at > created_at))
+constraint|admin_sessions|admin_sessions_account_id_fkey|FOREIGN KEY (account_id) REFERENCES admin_accounts(id)
+constraint|admin_sessions|admin_sessions_authentication_version_check|CHECK ((authentication_version >= 0))
+constraint|admin_sessions|admin_sessions_key_id|CHECK (((signing_key_id IS NULL) OR ((signing_key_id)::text ~ '^[A-Za-z0-9_-]{1,64}$'::text)))
+constraint|admin_sessions|admin_sessions_pkey|PRIMARY KEY (id)
+constraint|contact_messages|contact_messages_pkey|PRIMARY KEY (id)
+constraint|contact_messages|contact_messages_status_check|CHECK (((status)::text = ANY ((ARRAY['NEW'::character varying, 'READ'::character varying, 'ARCHIVED'::character varying, 'SPAM'::character varying, 'NOTIFICATION_FAILED'::character varying])::text[])))
+constraint|flyway_schema_history|flyway_schema_history_pk|PRIMARY KEY (installed_rank)
+constraint|notification_deliveries|notification_deliveries_channel_check|CHECK (((channel)::text = ANY ((ARRAY['TELEGRAM'::character varying, 'EMAIL'::character varying])::text[])))
+constraint|notification_deliveries|notification_deliveries_pkey|PRIMARY KEY (id)
+constraint|notification_deliveries|notification_deliveries_status_check|CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'SENT'::character varying, 'FAILED'::character varying])::text[])))
+index|admin_account_roles|t|t|CREATE UNIQUE INDEX admin_account_roles_pkey ON public.admin_account_roles USING btree (account_id, role)
+index|admin_accounts|t|t|CREATE UNIQUE INDEX admin_accounts_login_key ON public.admin_accounts USING btree (login)
+index|admin_accounts|t|t|CREATE UNIQUE INDEX admin_accounts_pkey ON public.admin_accounts USING btree (id)
+index|admin_management_lock|t|t|CREATE UNIQUE INDEX admin_management_lock_pkey ON public.admin_management_lock USING btree (id)
+index|admin_sessions|t|t|CREATE INDEX admin_sessions_account_idx ON public.admin_sessions USING btree (account_id)
+index|admin_sessions|t|t|CREATE INDEX admin_sessions_expiry_idx ON public.admin_sessions USING btree (expires_at)
+index|admin_sessions|t|t|CREATE INDEX admin_sessions_signing_key_idx ON public.admin_sessions USING btree (signing_key_id)
+index|admin_sessions|t|t|CREATE UNIQUE INDEX admin_sessions_pkey ON public.admin_sessions USING btree (id)
+index|admin_sessions|t|t|CREATE UNIQUE INDEX admin_sessions_token_id_idx ON public.admin_sessions USING btree (token_id)
+index|contact_messages|t|t|CREATE UNIQUE INDEX contact_messages_pkey ON public.contact_messages USING btree (id)
+index|flyway_schema_history|t|t|CREATE INDEX flyway_schema_history_s_idx ON public.flyway_schema_history USING btree (success)
+index|flyway_schema_history|t|t|CREATE UNIQUE INDEX flyway_schema_history_pk ON public.flyway_schema_history USING btree (installed_rank)
+index|notification_deliveries|t|t|CREATE UNIQUE INDEX notification_deliveries_pkey ON public.notification_deliveries USING btree (id)
+table|admin_account_roles|r|p|f|f|f
+table|admin_accounts|r|p|f|f|f
+table|admin_management_lock|r|p|f|f|f
+table|admin_sessions|r|p|f|f|f
+table|contact_messages|r|p|f|f|f
+table|flyway_schema_history|r|p|f|f|f
+table|notification_deliveries|r|p|f|f|f

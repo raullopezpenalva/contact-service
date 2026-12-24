@@ -59,6 +59,7 @@ Values:
   Message content (long text).
 
 ### Status and Administration
+- `revision: long` is the JPA version of the row. Existing and new rows start at zero.
 - `status: ContactMessageStatus`  
   Current status of the message.
 
@@ -122,14 +123,9 @@ Traceability and administration fields:
 Initial state:
 - When creating a valid message: `NEW`
 
-Expected transitions (admin):
-- `NEW` -> `READ`
-- `READ` -> `ARCHIVED`
-- Any state -> `SPAM` (if abuse is detected)
-
-Technical state:
-- If notification fails after persisting: `NOTIFICATION_FAILED`  
-  (The message remains accessible to admin. In the future, retries could be implemented.)
+Admins can select `NEW`, `READ`, `ARCHIVED` or `SPAM` for any message in those
+four states. `NOTIFICATION_FAILED` remains filterable and read-only. Notification
+delivery and retry records are separate from these manual edits.
 
 ---
 
@@ -161,6 +157,7 @@ For administration and performance:
 | subject              | String                  | No       | Message subject                                                 |
 | content              | String (TEXT)           | No       | Message content (long text)                                     |
 | status               | ContactMessageStatus    | No       | Current status of the message                                   |
+| revision             | long                    | No       | Optimistic locking version, initially zero                     |
 | adminNote            | String (TEXT)           | Yes      | Internal note for management                                    |
 | sourceIp             | String                  | Yes      | Source IP of the request                                        |
 | userAgent            | String (TEXT)           | Yes      | Client User-Agent                                               |

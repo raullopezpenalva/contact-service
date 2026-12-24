@@ -145,13 +145,14 @@ public class ContactAdminController {
     }
     
     @Operation(
-        summary = "Update Contact Message Status",
-        description = "Updates the status and admin note of a specific contact message by its unique ID."
+        summary = "Manage a contact message",
+        description = "Supply the revision from GET detail. Omit adminNote to preserve it or send null to clear it. "
+            + "The legacy /status alias requires the same revision."
     )
     @ApiResponses({
         @ApiResponse(
             responseCode = "200",
-            description = "Contact message status updated successfully",
+            description = "Updated message status and revision",
             content = @Content(
                 mediaType = "application/json",
                 schema = @Schema(implementation = UpdateContactMessageStatusResponse.class)
@@ -164,6 +165,11 @@ public class ContactAdminController {
                 mediaType = "application/json",
                 schema = @Schema(implementation = ApiError.class)
             )
+        ),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Stale revision or concurrent edit. Reload before resolving the conflict.",
+            content = @Content(schema = @Schema(implementation = ApiError.class))
         ),
         @ApiResponse(
             responseCode = "404",
@@ -191,7 +197,7 @@ public class ContactAdminController {
         )
     })
     @PatchMapping(
-        value = "/messages/{id}/status",
+        value = {"/messages/{id}/management", "/messages/{id}/status"},
         consumes = MediaType.APPLICATION_JSON_VALUE,
         produces = MediaType.APPLICATION_JSON_VALUE
     )
