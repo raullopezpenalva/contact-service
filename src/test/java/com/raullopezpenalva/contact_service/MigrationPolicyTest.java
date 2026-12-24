@@ -6,9 +6,21 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.env.MockEnvironment;
 import com.raullopezpenalva.contact_service.modules.platform.websecurity.infrastructure.persistence.DatabaseMigrationPolicy;
+import com.raullopezpenalva.contact_service.modules.platform.websecurity.infrastructure.operator.AdminOperator;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MigrationPolicyTest {
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "migrate-only", "migrate-only --confirm-offline", "migrate-only --target 4",
+        "migrate-only --target 3 --confirm-offline", "migrate-only --target latest --confirm-offline",
+        "migrate-only --confirm-offline --target 4", "migrate-only --target 4 --confirm-offline --target 4",
+        "migrate-only --target 4 --confirm-offline --login fixture"
+    })
+    void migrationRequiresTheExactOfflineCommand(String command) {
+        assertThrows(IllegalArgumentException.class, () -> AdminOperator.parse(command.split(" ")));
+    }
+
     @ParameterizedTest @ValueSource(strings={"baseline","clean","validation"})
     void unsafeFlywayOverridesFailBeforeAnyDatabaseConnection(String option) {
         var configuration=Flyway.configure().dataSource("jdbc:postgresql://unreachable.invalid/unused","synthetic","synthetic");

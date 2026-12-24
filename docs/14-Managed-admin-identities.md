@@ -55,8 +55,8 @@ Use a **reviewed candidate image containing this code**, not the existing v1.3.0
 image. Commands below are procedures for a future authorized maintenance window;
 writing this guide does not authorize production operations.
 
-The jar recognizes `--admin-operator` as its first argument and runs a separate
-non-web context. It scans only the account repository/entities and imports the
+The jar recognizes `--admin-operator` as its first argument. Account operations
+run a separate non-web context. It scans only the account repository/entities and imports the
 management service. It excludes web-server auto-configuration and notification
 components; it requires no SMTP, Telegram or legacy Basic credentials. Do not
 activate the internal operator profile in a normal application process.
@@ -91,6 +91,48 @@ sessions; it does not enable a disabled account. Enable is a separate explicit
 action. Create a second known administrator before disabling the first.
 Failures return exit status 2 with safe guidance/type; success returns 0 and a
 stable account UUID. There is no HTTP account-management/bootstrap endpoint.
+
+## Offline V3 to V4 migration
+
+Use this command only in an authorized offline window. Rehearse on an isolated
+PostgreSQL 15 restoration first. Verify the destination, backup and recovery
+plan, stop all application instances and other writers, and check that all
+[message clients support revisions](05-Flows.md#compatibility-and-rollout).
+The confirmation flag records the operator's decision. It cannot establish
+that every writer has stopped.
+
+Use the reviewed candidate JAR with the three protected datasource settings
+above. The migration role must own `public` and its tables. It needs no database
+`CREATE` or `TEMP` privilege. Superusers and the `contact_app` role are refused.
+Remove `FLYWAY_*` and `SPRING_FLYWAY_*` overrides from this one-shot process.
+Use exactly this argument order, with no account, password or extra flags.
+
+```sh
+java -jar contact-service.jar --admin-operator migrate-only --target 4 --confirm-offline
+```
+
+The command runs JDBC and Flyway without a Spring application context, HTTP,
+account operations or notification workers. It checks the ordered history,
+script names and approved checksums against the packaged migrations. V1 can
+also be a successful `BASELINE` with a null checksum and matching script and
+description of `Verified legacy contact schema` or `<< Flyway Baseline >>`.
+The [PostgreSQL 15 catalog reference](../src/main/resources/db/operator/postgres15-v3.txt)
+comes from a fresh synthetic V3 installation. For a restored database the
+operator also accepts the equivalent placement of text casts on the three
+legacy enum checks. V4 adds only the required revision column and check.
+
+Only verified V3 can apply V4. The command takes a maintenance advisory lock,
+rechecks the source under an exclusive message-table lock and verifies V4
+after migration. Verified V4 returns success without applying another migration.
+Both outcomes exit 0. Check the outcome, Flyway history and preserved records
+before restarting writers. Keep schema admission and client rollout coordinated.
+
+On refusal (exit 2), an interrupted command or a failed post-check, keep writers
+stopped. Inspect the history and catalog on a protected copy before deciding
+how to recover. V4 may already have committed. Never enable automatic baseline,
+repair history, run clean, change an applied migration or restart an old writer
+to bypass a refusal. Empty, untracked, older, future and drifted databases are
+outside this command's scope.
 
 ## Fresh database and existing PostgreSQL 15
 
