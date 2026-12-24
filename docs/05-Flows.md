@@ -80,7 +80,7 @@ Example:
 2. The backend verifies the administrator’s authentication credentials.
 3. The backend queries the database to retrieve the message entity by its ID.
 4. The backend returns a detailed message object containing:
-   - `id`, `email`, `subject`, `content`, `status`, `adminNote`, `sourceIp`, `userAgent`, `createdAt`
+   - `id`, `email`, `subject`, `content`, `status`, `revision`, `adminNote`, `sourceIp`, `userAgent`, `createdAt`, `updatedAt`
 
 ### Acceptance Criteria
 - The endpoint is accessible only to authenticated administrators.
@@ -88,23 +88,48 @@ Example:
 - If the message does not exist, an appropriate error response is returned.
 
 ---
-## Flow 4 — (Admin) Change Message Status
+## Flow 4 — (Admin) Manage a message
 
-**Actor:** Administrator (authenticated)  
-**Objective:** Manage the lifecycle of a message (read / archive / spam).
+1. Use a valid ADMIN Bearer session on the private ingress. Read
+   `GET /api/v1/admin/contact/messages/{id}` and keep its revision with the draft.
+   Reading leaves the message unchanged.
+2. Send `PATCH /api/v1/admin/contact/messages/{id}/management` with JSON.
+   The required revision is a nonnegative integer. The required status is
+   `NEW`, `READ`, `ARCHIVED` or `SPAM`. The client must send the current status
+   even when changing only a note.
 
-### Endpoint
-- `PATCH /api/v1/admin/contact/messages/{id}/status`
-
-### Payload (MVP)
-- `status` (required)
-
-Optional MVP+:
-- `adminNote` (optional)
-
-Example:
 ```json
 {
+  "revision": 0,
   "status": "READ",
-  "adminNote": "Replied by email on 2026-02-23"
+  "adminNote": "Synthetic reply prepared"
 }
+```
+
+Omitting `adminNote` preserves it. JSON `null` clears it. A string replaces it
+verbatim, including an empty string. The maximum is 4,000 UTF-16 code units.
+Unpaired surrogates and NUL cannot be stored. Reject duplicate or unknown keys,
+coerced values and attempts to assign `NOTIFICATION_FAILED` with HTTP 400.
+
+HTTP 200 returns `id`, `status`, `revision` and `updatedAt`. Every accepted edit,
+including an identical action, advances the revision by one. No message content
+or note is echoed, and editing publishes no event or notification.
+
+HTTP 409 means the revision was stale, another transaction won during the write,
+or the message is in the read-only `NOTIFICATION_FAILED` state. Keep the draft,
+reload the detail and let the administrator reconcile before submitting again.
+Never silently retry with the new revision. A missing message returns 404.
+Unauthenticated and insufficiently privileged requests return 401 and 403 respectively.
+
+### Compatibility and rollout
+
+Previously `PATCH …/{id}/status` accepted an unversioned write, cleared an omitted
+note and allowed any enum value. It is now an alias of `/management` with identical
+checks. Old payloads without a revision get 400 before any write. Upgrade all
+writers together. Running an old writer concurrently would bypass the check.
+
+Flyway V4 adds a nonnegative bigint version to existing messages, initialized to
+zero, without changing notes or timestamps. Review schema admission, backups,
+restore and the authorized migration window before deploying. A runtime pinned
+to V3 or a database role without DDL rights cannot apply this change on its own.
+Do not roll back to an unversioned writer while editing is enabled.

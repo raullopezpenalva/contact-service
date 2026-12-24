@@ -94,7 +94,7 @@ stable account UUID. There is no HTTP account-management/bootstrap endpoint.
 
 ## Fresh database and existing PostgreSQL 15
 
-Fresh databases execute V1/V2/V3 on initialization, but no administrator is created
+Fresh databases execute V1 through V4 on initialization, but no administrator is created
 until explicitly provisioned. For an existing installation:
 
 1. Prepare and test the candidate on an isolated representative restored database.
@@ -118,7 +118,7 @@ until explicitly provisioned. For an existing installation:
    use an approved operator identity. If it refuses drift, stop and inspect it on
    the isolated copy. Do not enable baseline-on-migrate, clean/repair history,
    weaken constraints or edit an applied migration to get past a failure.
-6. The next operator/app initialization runs V2/V3. Provision/recover the first admin,
+6. The next operator/app initialization runs V2 through V4. Provision/recover the first admin,
    verify state, and retain the snapshot and previous image. Use the final #48
    procedure for private ingress, tokens, client migration and application cutover.
 

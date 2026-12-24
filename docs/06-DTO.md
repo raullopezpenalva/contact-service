@@ -47,6 +47,12 @@ Represents the basic information of a contact message for administrative views.
 
 Provides extended details of a contact message for comprehensive administrative views.
 
+- `revision` (long) is the edit precondition. The list and public creation DTOs omit it.
+- `updatedAt` (LocalDateTime) is for display only.
+
+Use the [management request and response contract](05-Flows.md#flow-4--admin-manage-a-message)
+to update the status and optionally replace or clear the note.
+
 **Atributos:**
 - `id` (UUID): Identificador único del mensaje de contacto.
 - `email` (String): Dirección de correo electrónico asociada al mensaje de contacto.

@@ -7,6 +7,7 @@ import com.raullopezpenalva.contact_service.modules.contact.domain.model.Contact
 
 public class UpdateContactMessageStatusResponse {
     private UUID id;
+    private long revision;
     private ContactMessageStatus status;
     private LocalDateTime updatedAt;
 
@@ -23,6 +24,14 @@ public class UpdateContactMessageStatusResponse {
 
     public UUID getId() {
         return id;
+    }
+
+    public long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(long revision) {
+        this.revision = revision;
     }
 
     public void setId(UUID id) {

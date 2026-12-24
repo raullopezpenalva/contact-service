@@ -21,8 +21,7 @@ Contact Service is a Spring Boot microservice designed to handle contact form su
 - **Admin endpoints** (protected):
 	- List messages with filtering and pagination
 	- View message details
-	- Change message status (`NEW`, `READ`, `ARCHIVED`, `SPAM`, `NOTIFICATION_FAILED`)
-	- Add internal admin notes
+	- Manage message status (`NEW`, `READ`, `ARCHIVED`, `SPAM`) and internal notes with revision checks
 - **Traceability**: Stores metadata such as source IP and User-Agent for anti-abuse and debugging.
 - **Managed admin accounts and short-lived JWTs**, with persistent session revocation.
 - **Docker Compose** setup for local development (backend + PostgreSQL).
@@ -85,6 +84,7 @@ Telegram API or Email SMTP
 | subject              | String                  | No       | Message subject                                                 |
 | content              | String (TEXT)           | No       | Message content (long text)                                     |
 | status               | ContactMessageStatus    | No       | Current status of the message                                   |
+| revision             | long                    | No       | Optimistic locking version, initially zero                     |
 | adminNote            | String (TEXT)           | Yes      | Internal note for management                                    |
 | sourceIp             | String                  | Yes      | Source IP of the request                                        |
 | userAgent            | String (TEXT)           | Yes      | Client User-Agent                                               |
@@ -110,8 +110,11 @@ Telegram API or Email SMTP
 ### 3. Admin: Retrieve Detailed Message by ID
 - Retrieve a specific message with comprehensive details.
 
-### 4. Admin: Change Message Status
-- Admin can update message status (`NEW`, `READ`, `ARCHIVED`, `SPAM`, `NOTIFICATION_FAILED`) and add internal notes.
+### 4. Admin: Manage a message
+Read the current detail before editing. [The management contract](docs/05-Flows.md#flow-4--admin-manage-a-message)
+requires `revision` on both `PATCH …/management` and the existing `PATCH …/status`.
+This is a breaking change for unversioned writers. Coordinate client upgrades and
+Flyway V4 before rollout. Messages in `NOTIFICATION_FAILED` are read-only.
 
 ---
 

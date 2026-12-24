@@ -58,6 +58,43 @@ Spring's Pageable resolver defaults nonnumeric page parameters to page zero;
 ContactApiIT documents this contract rather than imposing a new API behavior.
 Unknown status values and invalid UUID path parameters return structured 400s.
 
+## Revision-checked management verification
+
+The [PATCH contract](05-Flows.md#flow-4--admin-manage-a-message) has two aliases.
+`ContactApiIT` uses real JWT sessions with H2, mocked event publication and
+mocked external clients. It covers both aliases, omitted versus cleared notes,
+length and type boundaries, duplicate fields, technical state rejection,
+stale requests and repeated actions. `AdminJwtIT` checks role enforcement.
+
+`AdminIdentityPostgresIT` upgrades a separate V3 database with an existing
+note to V4. `AdminJwtPostgresIT` holds a PostgreSQL row lock until two MockMvc
+requests have read the same revision and both UPDATE statements are waiting.
+Releasing the lock must produce one 200, one 409 and exactly one committed
+revision with the winning status and note. No timing sleeps or real messages
+are required.
+
+Local verification on 2026-12-24 in the Java 21 devcontainer, based on
+`985c3a9`, passed `mvn -o -B -ntp clean verify` with 81 Surefire and 77
+Failsafe tests, zero failures, errors or skips. This included PostgreSQL 15
+Testcontainers. The direct host socket needed the following per-run mapping
+for this existing Docker-outside-of-Docker container. Without the socket
+override, the resource reaper timed out before the PostgreSQL tests started.
+
+```sh
+DOCKER_HOST=unix:///var/run/docker-host.sock \
+TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock \
+TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
+mvn -o -B -ntp clean verify
+```
+
+For just the isolated H2 API suite plus the migration-policy unit tests, use
+`mvn -o -B -ntp -Dtest=MigrationPolicyTest -Dit.test=ContactApiIT verify`.
+Offline mode requires a populated Maven cache. The runtime and operator smoke
+checks also passed with the verified JAR copied into the Dockerfile runtime
+stage, cached helper images checked locally in place of pulls and internal
+Docker networks. The full multi-stage image build, hosted CI and deployment
+remain unverified by this local run.
+
 This is a behavior-based audit, not a claim of exhaustive coverage. Remaining
 lower-priority gaps include external HTTP/SMTP adapter contract tests, real-server
 streaming/client-disconnect behavior, and production proxy deployment checks.

@@ -146,7 +146,25 @@ class AdminIdentityPostgresIT extends JwtTestSupport {
         LegacySchemaBaseline.baseline(source);flyway.migrate();
         assertEquals(id,db.queryForObject("SELECT id FROM contact_messages",UUID.class));
         assertEquals(0,db.queryForObject("SELECT count(*) FROM admin_accounts",Integer.class));
-        assertEquals("3",flyway.info().current().getVersion().getVersion());
+        assertEquals("4",flyway.info().current().getVersion().getVersion());
+        assertEquals(0L,db.queryForObject("SELECT revision FROM contact_messages",Long.class));
+    }
+
+    @Test void v4PreservesExistingNotesAndInitializesRevision() throws Exception {
+        var source=separateDatabase();
+        Flyway.configure().dataSource(source).target("3").load().migrate();
+        var db=new JdbcTemplate(source);
+        var id=UUID.randomUUID();
+        db.update("""
+            INSERT INTO contact_messages(id,content,created_at,email,notification_attempts,status,subject,updated_at,admin_note)
+            VALUES (?,'Synthetic content',CURRENT_TIMESTAMP,'revision@example.test',0,'READ','Existing row',CURRENT_TIMESTAMP,'Keep me')
+            """,id);
+        Flyway.configure().dataSource(source).load().migrate();
+        assertEquals(1,db.queryForObject("""
+            SELECT count(*) FROM contact_messages WHERE id=? AND revision=0 AND status='READ' AND admin_note='Keep me'
+            """,Integer.class,id));
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+            () -> db.update("UPDATE contact_messages SET revision=-1 WHERE id=?",id));
     }
     @Test void legacyDriftAbortsWithoutBaselineOrPersistentScratchSchema() throws Exception {
         var source=separateDatabase();legacy(source);var db=new JdbcTemplate(source);
@@ -177,7 +195,7 @@ class AdminIdentityPostgresIT extends JwtTestSupport {
         assertEquals(id,restoredDb.queryForObject("SELECT id FROM contact_messages",UUID.class));
         LegacySchemaBaseline.baseline(restored);
         var flyway=Flyway.configure().dataSource(restored).baselineOnMigrate(false).load();flyway.migrate();
-        assertEquals("3",flyway.info().current().getVersion().getVersion());
+        assertEquals("4",flyway.info().current().getVersion().getVersion());
         assertEquals(id,restoredDb.queryForObject("SELECT id FROM contact_messages",UUID.class));
         assertEquals(0,restoredDb.queryForObject("SELECT count(*) FROM admin_accounts",Integer.class));
         assertEquals(0,pg.execInContainer("rm",dump).getExitCode());

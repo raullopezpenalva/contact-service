@@ -5,6 +5,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.*;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
@@ -12,6 +13,8 @@ import com.raullopezpenalva.contact_service.modules.platform.websecurity.applica
 import com.raullopezpenalva.contact_service.modules.platform.websecurity.infrastructure.persistence.*;
 import org.springframework.security.oauth2.jwt.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 /** Runs the HTTP lifecycle suite against actual PostgreSQL as well as H2. */
 @Testcontainers
@@ -30,6 +33,51 @@ class AdminJwtPostgresIT extends AdminJwtIT {
     @Autowired JwtDecoder decoder;
     @Autowired JwtEncoder encoder;
     @Autowired AdminPasswordHasher passwords;
+
+    @Test void racingManagementAndLegacyUpdatesCommitExactlyOneRevision() throws Exception {
+        var id=UUID.randomUUID();
+        jwtJdbc.update("""
+            INSERT INTO contact_messages(id,content,created_at,email,notification_attempts,status,subject,updated_at,admin_note)
+            VALUES (?,'Synthetic edit test',CURRENT_TIMESTAMP,'race@example.test',0,'NEW','Race',CURRENT_TIMESTAMP,'Original')
+            """,id);
+        String path=ADMIN+"/"+id;
+        String token=bearer();
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            Future<MockHttpServletResponse> first,second;
+            // Hold the row until both real HTTP transactions have read revision 0
+            // and reached their UPDATE. This exercises the ORM race, not just a stale GET.
+            try (var blocker=jwtJdbc.getDataSource().getConnection();
+                 var lock=blocker.prepareStatement("SELECT id FROM contact_messages WHERE id=? FOR UPDATE")) {
+                blocker.setAutoCommit(false);
+                lock.setObject(1,id);
+                try (var rows=lock.executeQuery()) { assertTrue(rows.next()); }
+                first=pool.submit(() -> update(path+"/management",token,
+                    "{\"revision\":0,\"status\":\"READ\",\"adminNote\":\"First\"}"));
+                second=pool.submit(() -> update(path+"/status",token,
+                    "{\"revision\":0,\"status\":\"SPAM\"}"));
+                await().atMost(Duration.ofSeconds(10)).until(() -> jwtJdbc.queryForObject("""
+                    SELECT count(*) FROM pg_stat_activity WHERE datname=current_database()
+                    AND wait_event_type='Lock' AND query ILIKE '%update contact_messages%'
+                    """,Integer.class)==2);
+                blocker.commit();
+            }
+            var responses=List.of(first.get(10,TimeUnit.SECONDS),second.get(10,TimeUnit.SECONDS));
+            assertEquals(List.of(200,409),responses.stream().map(MockHttpServletResponse::getStatus).sorted().toList());
+            var winner=responses.stream().filter(r -> r.getStatus()==200).findFirst().orElseThrow();
+            var body=json.readTree(winner.getContentAsString());
+            assertEquals(1,body.required("revision").longValue());
+            var stored=jwtJdbc.queryForMap("SELECT revision,status,admin_note FROM contact_messages WHERE id=?",id);
+            assertEquals(1L,stored.get("revision"));
+            assertEquals(body.required("status").asText(),stored.get("status"));
+            assertEquals(first.get()==winner ? "First" : "Original",stored.get("admin_note"));
+        }
+    }
+
+    private MockHttpServletResponse update(String path,String token,String body) throws Exception {
+        return mvc.perform(patch(path).header("Authorization","Bearer "+token)
+            .contentType("application/json").content(body)).andReturn().getResponse();
+    }
+
     @Test void concurrentIssuanceEnforcesCapAndCleanupIsBounded() throws Exception {
         String name="concurrent-"+UUID.randomUUID();var account=adminAccounts.provision(name,PASSWORD.toCharArray());
         // Session insertion and cap are serialized with account-management mutations.

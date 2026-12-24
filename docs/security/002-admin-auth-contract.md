@@ -17,7 +17,8 @@ refresh endpoint or password-reset email endpoint is introduced.
 | POST `/api/v1/auth/change-password` | Valid ADMIN session; current/new password; 204, revoke all account sessions including current |
 | GET `/api/v1/admin/contact/messages` | Valid session, Bearer token and ADMIN; existing list/filter/pagination |
 | GET `/api/v1/admin/contact/messages/{id}` | Valid session, Bearer token and ADMIN; existing detail |
-| PATCH `/api/v1/admin/contact/messages/{id}/status` | Valid session, Bearer token and ADMIN; existing status/note contract |
+| PATCH `/api/v1/admin/contact/messages/{id}/management` | Valid session, Bearer token and ADMIN. [Versioned edit](../05-Flows.md#flow-4--admin-manage-a-message) |
+| PATCH `/api/v1/admin/contact/messages/{id}/status` | Same policy and required revision as management |
 | Swagger UI and `/v3/api-docs/**` | Disabled in production; explicitly enabled only for local/test profiles |
 | Other Actuator routes and unlisted routes/methods | Denied by default; 401 for unauthenticated, 403 for authenticated denial |
 
